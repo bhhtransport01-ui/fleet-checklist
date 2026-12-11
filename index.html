@@ -4233,12 +4233,26 @@
                 </div>
             `;
 
-            // Ambulance Legal Registration Section
+            /// Ambulance Legal Registration Section
             const ambSec = document.getElementById('vd-ambulance-section');
             if (isAmb) {
                 ambSec.classList.remove('hidden');
                 const ambList = getVehicleComplianceEntries(v, 'ambulance_legal');
-                document.getElementById('vd-amb-reg-list').innerHTML = ambList.length === 0
+                const ambRem = v.ambRegDue ? daysUntil(v.ambRegDue) : null;
+                const ambStatusBanner = `
+                    <div class="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <div class="text-[10px] text-rose-200/80">วันที่ต่อใบอนุญาตปัจจุบัน (ลิ้งก์กับหน้าแก้ไขรถ)</div>
+                            <div class="font-bold text-white text-xs mt-0.5">${v.ambRegDate ? fmtFullThaiDate(v.ambRegDate) : 'ยังไม่ระบุ'}</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-rose-200/80">วันสิ้นสุดใบอนุญาต (ลิ้งก์กับหน้า Dashboard)</div>
+                            <div class="font-bold text-xs mt-0.5 ${ambRem !== null && ambRem <= 0 ? 'text-red-400' : ambRem !== null && ambRem <= thresholds.dateWarnDays ? 'text-amber-300' : 'text-emerald-300'}">
+                                ${v.ambRegDue ? `${fmtFullThaiDate(v.ambRegDue)} (${ambRem <= 0 ? `หมดอายุแล้ว ${Math.abs(ambRem)} วัน!` : `เหลือ ${ambRem} วัน`})` : 'ยังไม่ระบุ'}
+                            </div>
+                        </div>
+                    </div>`;
+                const ambRowsHtml = ambList.length === 0
                     ? `<div class="p-3 rounded-xl bg-slate-950/70 border border-rose-500/20 text-center text-slate-400">ยังไม่มีประวัติการต่อทะเบียนตามกฎหมายรถพยาบาล — กดปุ่ม "+ บันทึกต่อทะเบียนรถพยาบาล" ด้านบนเพื่อเพิ่มข้อมูล</div>`
                     : ambList.map(c => {
                         const yr = c.date ? (Number(c.date.slice(0, 4)) + 543) : '-';
@@ -4258,10 +4272,10 @@
                                 </div>
                             </div>`;
                     }).join('');
+                document.getElementById('vd-amb-reg-list').innerHTML = ambStatusBanner + ambRowsHtml;
             } else {
                 ambSec.classList.add('hidden');
             }
-
             // Yearly Tax / PRB List
             const taxList = getVehicleComplianceEntries(v, 'tax_prb');
             document.getElementById('vd-tax-yearly-list').innerHTML = taxList.length === 0
@@ -4434,16 +4448,32 @@
                 linkedHistoryId: hisId
             });
 
-            // Auto-update vehicle's next prbDue if tax_prb and nextDue provided
-            if (kind === 'tax_prb' && nextDue) {
-                v.prbDue = nextDue;
+            // ซิงค์วันล่าสุดไปยังข้อมูลรถ (เพื่อให้หน้าแก้ไขรถและ Dashboard อัปเดตตรงกัน)
+            if (kind === 'tax_prb') {
+                const latestTax = v.complianceLogs
+                    .filter(c => c.kind === 'tax_prb' && c.nextDue)
+                    .sort((a, b) => (b.nextDue || '').localeCompare(a.nextDue || ''))[0];
+                if (latestTax) v.prbDue = latestTax.nextDue;
+                else if (nextDue) v.prbDue = nextDue;
+            } else if (kind === 'ambulance_legal') {
+                const latestAmb = v.complianceLogs
+                    .filter(c => c.kind === 'ambulance_legal')
+                    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+                if (latestAmb) {
+                    v.ambRegDate = latestAmb.date || date;
+                    if (latestAmb.nextDue) v.ambRegDue = latestAmb.nextDue;
+                } else {
+                    v.ambRegDate = date;
+                    if (nextDue) v.ambRegDue = nextDue;
+                }
             }
 
             saveState();
             closeModal('modal-compliance');
             openVehicleDetailModal(v.id);
             renderRegistryView();
-            showToast(`บันทึก${label} เรียบร้อยแล้ว`, 'success');
+            renderTvDashboard();
+            showToast(`บันทึก${label} และอัปเดตขึ้น Dashboard เรียบร้อยแล้ว`, 'success');
         }
 
         function deleteComplianceRecord(vId, recId) {
@@ -4455,10 +4485,26 @@
                 if (target && target.linkedHistoryId) {
                     maintenanceHistory = maintenanceHistory.filter(h => h.id !== target.linkedHistoryId);
                 }
+
+                // คำนวณวันล่าสุดใหม่หลังลบ เพื่อให้หน้าแก้ไขรถและ Dashboard ตรงกัน
+                if (target && target.kind === 'ambulance_legal') {
+                    const latestAmb = v.complianceLogs
+                        .filter(c => c.kind === 'ambulance_legal')
+                        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+                    v.ambRegDate = latestAmb ? (latestAmb.date || '') : '';
+                    v.ambRegDue = latestAmb ? (latestAmb.nextDue || '') : '';
+                } else if (target && target.kind === 'tax_prb') {
+                    const latestTax = v.complianceLogs
+                        .filter(c => c.kind === 'tax_prb' && c.nextDue)
+                        .sort((a, b) => (b.nextDue || '').localeCompare(a.nextDue || ''))[0];
+                    if (latestTax) v.prbDue = latestTax.nextDue;
+                }
+
                 saveState();
                 openVehicleDetailModal(v.id);
                 renderRegistryView();
-                showToast('ลบรายการเรียบร้อย', 'info');
+                renderTvDashboard();
+                showToast('ลบรายการและอัปเดตข้อมูลเรียบร้อย', 'info');
             });
         }
 
@@ -5547,6 +5593,46 @@
             };
 
             if (id) {
+                 const prevVehicle = id ? vehicles.find(x => x.id === id) : null;
+            const cLogs = Array.isArray(prevVehicle?.complianceLogs) ? [...prevVehicle.complianceLogs] : [];
+
+            // ซิงค์ข้อมูลใบอนุญาตรถพยาบาลที่แก้จากหน้าแก้ไขรถ -> เข้าประวัติในหน้าวิเคราะห์รถ
+            if (obj.type === 'ambulance' && (obj.ambRegDate || obj.ambRegDue)) {
+                const ambChanged = !prevVehicle || prevVehicle.ambRegDate !== obj.ambRegDate || prevVehicle.ambRegDue !== obj.ambRegDue;
+                const alreadyExists = cLogs.some(c => c.kind === 'ambulance_legal' && c.date === (obj.ambRegDate || getTodayIso()) && c.nextDue === obj.ambRegDue);
+                if (ambChanged && !alreadyExists) {
+                    cLogs.unshift({
+                        id: 'CMP-AMB-' + Date.now(),
+                        kind: 'ambulance_legal',
+                        date: obj.ambRegDate || getTodayIso(),
+                        nextDue: obj.ambRegDue || '',
+                        refNo: '',
+                        cost: 0,
+                        note: 'อัปเดตข้อมูลใบอนุญาตรถพยาบาลจากหน้าแก้ไขข้อมูลรถ'
+                    });
+                }
+            }
+
+            // ซิงค์วันครบกำหนด พ.ร.บ./ภาษี ที่แก้จากหน้าแก้ไขรถ -> เข้าประวัติในหน้าวิเคราะห์รถ
+            if (obj.prbDue) {
+                const prbChanged = !prevVehicle || prevVehicle.prbDue !== obj.prbDue;
+                const alreadyExists = cLogs.some(c => c.kind === 'tax_prb' && c.nextDue === obj.prbDue);
+                if (prbChanged && !alreadyExists) {
+                    cLogs.unshift({
+                        id: 'CMP-PRB-' + Date.now(),
+                        kind: 'tax_prb',
+                        date: getTodayIso(),
+                        nextDue: obj.prbDue,
+                        refNo: '',
+                        cost: 0,
+                        note: 'อัปเดตวันครบกำหนด พ.ร.บ./ภาษี จากหน้าแก้ไขข้อมูลรถ'
+                    });
+                }
+            }
+
+            obj.complianceLogs = cLogs;
+
+            if (id) {
                 const idx = vehicles.findIndex(x => x.id === id);
                 if (idx !== -1) vehicles[idx] = { ...vehicles[idx], ...obj };
             } else {
@@ -5554,8 +5640,9 @@
             }
             saveState();
             closeModal('modal-vehicle');
+            renderTvDashboard();
             refreshCurrentView();
-            showToast(`บันทึกข้อมูลรถ ${code} (${plate}) เรียบร้อย`, 'success');
+            showToast(`บันทึกข้อมูลรถ ${code} (${plate}) และซิงค์ทุกหน้าเรียบร้อย`, 'success');
         }
 
         function confirmDeleteVehicle() {
