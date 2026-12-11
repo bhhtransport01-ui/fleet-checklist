@@ -2502,6 +2502,8 @@
             const warn = document.getElementById('chk-odo-warn');
             if (val > 0 && val < activeChecklist.prevOdo) warn.classList.remove('hidden');
             else warn.classList.add('hidden');
+        }
+
         function renderChecklistItems(vehicleOrType) {
             const template = (vehicleOrType && typeof vehicleOrType === 'object')
                 ? getChecklistForVehicle(vehicleOrType)
@@ -5105,6 +5107,257 @@
             }
         }
 
+        function renderAdminVehicles() {
+            const list = document.getElementById('admin-vehicles-list');
+            if (!list) return;
+            list.innerHTML = vehicles.map(v => {
+                const eff = getEffectiveOdometer(v);
+                return `
+                    <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-2 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${v.type === 'ambulance' ? 'bg-red-600/25 text-red-300' : 'bg-blue-600/25 text-sky-300'}">${v.type === 'ambulance' ? 'รถพยาบาล' : 'รถธุรการ'}</span>
+                                <h4 class="font-bold text-base text-white mt-1">${v.code} <span class="text-sky-400">${v.plate}</span></h4>
+                                <p class="text-[11px] text-slate-400">${getVehicleSpecsText(v) || '-'} • ผู้ดูแล: ${v.caretaker || '-'}</p>
+                            </div>
+                            <button onclick="openVehicleModal('${v.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-sky-300 hover:text-white font-bold transition shrink-0">แก้ไข</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800 text-[11px] text-slate-300">
+                            <div>ไมล์ล่าสุด: <b class="font-num text-white">${eff.km.toLocaleString()}</b></div>
+                            <div>น้ำมันเครื่อง: <b class="font-num">${v.oilDue ? v.oilDue.toLocaleString() : '-'}</b></div>
+                            <div>แบตเตอรี่: <b>${fmtDate(v.batteryDue)}</b></div>
+                            <div>พ.ร.บ./ภาษี: <b>${fmtDate(v.prbDue)}</b></div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderAdminAudit() {
+            const list = document.getElementById('admin-audit-list');
+            if (!list) return;
+            const retentionDays = Math.max(7, Number(thresholds.photoRetentionDays) || 30);
+            const statusEl = document.getElementById('audit-retention-status');
+            if (statusEl) statusEl.textContent = `ระบบล้างรูปภาพเก่าเกิน ${retentionDays} วันอัตโนมัติ (เก็บข้อมูลตัวเลขไว้ตลอดไป)`;
+
+            if (logs.length === 0) {
+                list.innerHTML = `<div class="bg-slate-900 rounded-2xl p-6 text-center text-slate-500 text-xs border border-slate-800">ยังไม่มีประวัติการตรวจเช็ค</div>`;
+                return;
+            }
+            list.innerHTML = logs.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map(l => `
+                <div onclick="openAuditModal('${l.id}')" class="bg-slate-900 hover:bg-slate-800/70 rounded-2xl p-3.5 border border-slate-800 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs transition">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-white">${l.vehicleCode} (${l.plate})</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${l.verified ? '✓ ทวนสอบแล้ว' : 'รอทวนสอบ'}</span>
+                            ${l.isFastFlag ? '<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold">⚠ เร็วผิดปกติ</span>' : ''}
+                            ${l.isOdoFlag ? '<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold">⚠ ไมล์น้อยกว่าเดิม</span>' : ''}
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${fmtDateTime(l.timestamp)} • พขร.: ${l.driverName} • ไมล์ ${Number(l.odometer || 0).toLocaleString()} กม. • ใช้เวลา ${fmtDuration(l.durationSec)}</div>
+                    </div>
+                    <span class="text-sky-400 font-bold shrink-0">ดูรายการ &amp; รูปหลักฐาน <i class="fa-solid fa-chevron-right ml-1"></i></span>
+                </div>
+            `).join('');
+        }
+
+        function exportAuditCSV() {
+            if (logs.length === 0) { showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error'); return; }
+            const headers = ['วัน-เวลา', 'รหัสรถ', 'ทะเบียน', 'พขร. ผู้ตรวจ', 'เลขไมล์', 'ระยะเวลา(วิ)', 'จุดผิดปกติ', 'ธงแจ้งเตือน', 'สถานะทวนสอบ', 'ผู้ทวนสอบ', 'หมายเหตุ'];
+            const lines = logs.map(l => {
+                const flags = [];
+                if (l.isFastFlag) flags.push('ตรวจเร็วผิดปกติ');
+                if (l.isOdoFlag) flags.push('ไมล์น้อยกว่าเดิม');
+                return [
+                    fmtDateTime(l.timestamp), l.vehicleCode, l.plate, l.driverName, l.odometer, l.durationSec,
+                    l.defectCount || 0, flags.join(', ') || '-', l.verified ? 'ทวนสอบแล้ว' : 'รอทวนสอบ',
+                    l.verifiedBy || '-', l.verifyNote || '-'
+                ].map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',');
+            });
+            downloadCsv('\uFEFF' + [headers.join(','), ...lines].join('\n'), `Audit_Logs_${getTodayIso()}.csv`);
+        }
+
+        function renderAdminStaff() {
+            const list = document.getElementById('admin-staff-list');
+            if (!list) return;
+            list.innerHTML = staff.map((s, idx) => `
+                <div class="bg-slate-900 rounded-xl p-3 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-slate-200">${s}</span>
+                    <button onclick="deleteStaff(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addStaff() {
+            const inp = document.getElementById('new-staff-name');
+            const name = (inp?.value || '').trim();
+            if (!name) { showToast('กรุณาพิมพ์ชื่อ พขร.', 'error'); return; }
+            staff.push(name);
+            inp.value = '';
+            saveState();
+            renderAdminStaff();
+            showToast('เพิ่มรายชื่อ พขร. เรียบร้อย', 'success');
+        }
+
+        function deleteStaff(idx) {
+            showConfirm('ลบรายชื่อ พขร.?', `ต้องการลบ "${staff[idx]}" ออกจากระบบหรือไม่`, () => {
+                staff.splice(idx, 1);
+                saveState();
+                renderAdminStaff();
+                showToast('ลบรายชื่อ พขร. แล้ว', 'info');
+            });
+        }
+
+        function renderAdminThresholds() {
+            document.getElementById('th-oil').value = thresholds.oilWarnKm;
+            document.getElementById('th-tire').value = thresholds.tireWarnKm;
+            document.getElementById('th-susp').value = thresholds.suspWarnKm;
+            document.getElementById('th-days').value = thresholds.dateWarnDays;
+            document.getElementById('th-photo-days').value = thresholds.photoRetentionDays || 30;
+        }
+
+        function saveThresholds() {
+            thresholds = {
+                oilWarnKm: Number(document.getElementById('th-oil').value) || 1500,
+                tireWarnKm: Number(document.getElementById('th-tire').value) || 3000,
+                suspWarnKm: Number(document.getElementById('th-susp').value) || 3000,
+                dateWarnDays: Number(document.getElementById('th-days').value) || 45,
+                photoRetentionDays: Math.max(7, Number(document.getElementById('th-photo-days').value) || 30)
+            };
+            saveState();
+            showToast('บันทึกเกณฑ์แจ้งเตือนและรอบล้างรูปเรียบร้อย', 'success');
+        }
+
+        function confirmResetAllDefault() {
+            showConfirm('รีเซ็ตข้อมูลตัวอย่างทั้งหมด?', 'ข้อมูลรถ ใบแจ้งซ่อม และประวัติทั้งหมดจะกลับเป็นค่าตั้งต้น', () => {
+                vehicles = JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
+                thresholds = { ...DEFAULT_THRESHOLDS };
+                repairs = JSON.parse(JSON.stringify(DEFAULT_REPAIRS));
+                staff = [...DEFAULT_STAFF];
+                logs = buildDefaultLogs();
+                maintenanceHistory = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+                checklistConfigs = createDefaultChecklistConfigs();
+                saveState();
+                refreshCurrentView();
+                showToast('รีเซ็ตข้อมูลตัวอย่างทั้งหมดเรียบร้อย', 'success');
+            });
+        }
+
+        function toggleModalOwnershipFields() {
+            const own = document.getElementById('mv-ownership')?.value || 'owned';
+            const ownedBox = document.getElementById('mv-owned-fields');
+            const leasedBox = document.getElementById('mv-leased-fields');
+            if (ownedBox) ownedBox.classList.toggle('hidden', own === 'leased');
+            if (leasedBox) leasedBox.classList.toggle('hidden', own !== 'leased');
+        }
+
+        function bumpModalOdo(delta) {
+            const el = document.getElementById('mv-odometer');
+            if (!el) return;
+            el.value = (Number(el.value) || 0) + delta;
+        }
+
+        function quickResetVehicle(type) {
+            const curKm = Number(document.getElementById('mv-odometer').value) || 0;
+            if (type === 'oil') {
+                const iv = Number(document.getElementById('mv-oil-int').value) || 10000;
+                document.getElementById('mv-oil-due').value = curKm + iv;
+                showToast(`ตั้งรอบน้ำมันเครื่องถัดไปเป็น ${(curKm + iv).toLocaleString()} กม.`, 'success');
+            } else if (type === 'tire') {
+                const iv = Number(document.getElementById('mv-tire-int').value) || 50000;
+                document.getElementById('mv-tire-due').value = curKm + iv;
+                showToast(`ตั้งรอบเช็คยางถัดไปเป็น ${(curKm + iv).toLocaleString()} กม.`, 'success');
+            } else if (type === 'susp') {
+                const iv = Number(document.getElementById('mv-susp-int').value) || 50000;
+                document.getElementById('mv-susp-due').value = curKm + iv;
+                showToast(`ตั้งรอบเช็คช่วงล่างถัดไปเป็น ${(curKm + iv).toLocaleString()} กม.`, 'success');
+            } else if (type === 'battery') {
+                const d = new Date(); d.setFullYear(d.getFullYear() + 2);
+                document.getElementById('mv-bat-due').value = d.toISOString().slice(0, 10);
+                showToast('ตั้งรอบแบตเตอรี่เพิ่มอีก 2 ปีแล้ว', 'success');
+            } else if (type === 'prb') {
+                const d = new Date(document.getElementById('mv-prb-due').value || Date.now());
+                d.setFullYear(d.getFullYear() + 1);
+                document.getElementById('mv-prb-due').value = d.toISOString().slice(0, 10);
+                showToast('ต่อรอบ พ.ร.บ./ภาษี เพิ่มอีก 1 ปีแล้ว', 'success');
+            }
+        }
+
+        function openVehicleModal(vId) {
+            const delBtn = document.getElementById('mv-btn-delete');
+            const quickResets = document.getElementById('mv-quick-resets');
+
+            if (vId) {
+                const v = vehicles.find(x => x.id === vId);
+                if (!v) return;
+                document.getElementById('mv-title').textContent = `แก้ไขข้อมูลรถ: ${v.code} (${v.plate})`;
+                document.getElementById('mv-id').value = v.id;
+                document.getElementById('mv-code').value = v.code || '';
+                document.getElementById('mv-plate').value = v.plate || '';
+                document.getElementById('mv-type').value = v.type || 'admin';
+                document.getElementById('mv-year').value = v.regYear || '';
+                document.getElementById('mv-caretaker').value = v.caretaker || '';
+                document.getElementById('mv-brand').value = v.brand || '';
+                document.getElementById('mv-model').value = v.model || '';
+                document.getElementById('mv-mfg-year').value = v.mfgYear || '';
+                document.getElementById('mv-body-type').value = v.bodyType || '';
+                document.getElementById('mv-ownership').value = v.ownership || 'owned';
+                document.getElementById('mv-asset-status').value = v.assetStatus || 'ใช้งานปกติ';
+                document.getElementById('mv-purchase-date').value = v.purchaseDate || '';
+                document.getElementById('mv-purchase-price').value = v.purchasePrice || '';
+                document.getElementById('mv-lease-start').value = v.leaseStart || '';
+                document.getElementById('mv-lease-end').value = v.leaseEnd || '';
+                document.getElementById('mv-lessor').value = v.lessor || '';
+                document.getElementById('mv-lease-monthly').value = v.leaseMonthly || '';
+                document.getElementById('mv-odometer').value = getEffectiveOdometer(v).km;
+                document.getElementById('mv-oil-due').value = v.oilDue || 0;
+                document.getElementById('mv-oil-int').value = v.oilInterval || 10000;
+                document.getElementById('mv-tire-due').value = v.tireCheckDue || 0;
+                document.getElementById('mv-tire-int').value = v.tireCheckInterval || 50000;
+                document.getElementById('mv-susp-due').value = v.suspensionDue || 0;
+                document.getElementById('mv-susp-int').value = v.suspensionInterval || 50000;
+                document.getElementById('mv-tire-year').value = v.tireReplaceYear || '';
+                document.getElementById('mv-bat-due').value = v.batteryDue || '';
+                document.getElementById('mv-prb-due').value = v.prbDue || '';
+                document.getElementById('mv-note').value = v.note || '';
+                if (delBtn) delBtn.classList.remove('hidden');
+                if (quickResets) quickResets.classList.remove('hidden');
+            } else {
+                document.getElementById('mv-title').textContent = 'เพิ่มรถยนต์ใหม่เข้าสู่ระบบ';
+                document.getElementById('mv-id').value = '';
+                document.getElementById('mv-code').value = '';
+                document.getElementById('mv-plate').value = '';
+                document.getElementById('mv-type').value = 'admin';
+                document.getElementById('mv-year').value = new Date().getFullYear();
+                document.getElementById('mv-caretaker').value = '';
+                document.getElementById('mv-brand').value = '';
+                document.getElementById('mv-model').value = '';
+                document.getElementById('mv-mfg-year').value = new Date().getFullYear();
+                document.getElementById('mv-body-type').value = '';
+                document.getElementById('mv-ownership').value = 'owned';
+                document.getElementById('mv-asset-status').value = 'ใช้งานปกติ';
+                document.getElementById('mv-purchase-date').value = getTodayIso();
+                document.getElementById('mv-purchase-price').value = '';
+                document.getElementById('mv-lease-start').value = '';
+                document.getElementById('mv-lease-end').value = '';
+                document.getElementById('mv-lessor').value = '';
+                document.getElementById('mv-lease-monthly').value = '';
+                document.getElementById('mv-odometer').value = 0;
+                document.getElementById('mv-oil-due').value = 10000;
+                document.getElementById('mv-oil-int').value = 10000;
+                document.getElementById('mv-tire-due').value = 50000;
+                document.getElementById('mv-tire-int').value = 50000;
+                document.getElementById('mv-susp-due').value = 50000;
+                document.getElementById('mv-susp-int').value = 50000;
+                document.getElementById('mv-tire-year').value = '';
+                document.getElementById('mv-bat-due').value = '';
+                document.getElementById('mv-prb-due').value = '';
+                document.getElementById('mv-note').value = '';
+                if (delBtn) delBtn.classList.add('hidden');
+                if (quickResets) quickResets.classList.add('hidden');
+            }
+            toggleModalOwnershipFields();
+            openModal('modal-vehicle');
+        }
+
         function saveVehicleModal() {
             const id = document.getElementById('mv-id').value;
             const code = document.getElementById('mv-code').value.trim();
@@ -5159,10 +5412,12 @@
 
         function confirmDeleteVehicle() {
             const id = document.getElementById('mv-id').value;
-                staff = [...DEFAULT_STAFF];
-                logs = buildDefaultLogs();
-                maintenanceHistory = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
-                checklistConfigs = createDefaultChecklistConfigs();
+            if (!id) return;
+            showConfirm('ลบข้อมูลรถยนต์?', 'ต้องการลบรถคันนี้ออกจากระบบหรือไม่', () => {
+                vehicles = vehicles.filter(x => x.id !== id);
+                if (checklistConfigs?.vehicleOverrides && checklistConfigs.vehicleOverrides[id]) {
+                    delete checklistConfigs.vehicleOverrides[id];
+                }
                 saveState();
                 closeModal('modal-vehicle');
                 refreshCurrentView();
@@ -5420,6 +5675,10 @@
             const onErr = (err) => {
                 console.error('Firestore listener error:', err);
                 if (typeof window.setCloudSyncBadge === 'function') {
+                    window.setCloudSyncBadge('error', 'เชื่อมต่อฐานข้อมูลขัดข้อง', firebaseConfig.projectId);
+                }
+            };
+
             // 1. Settings (thresholds, staff & checklistConfigs)
             onSnapshot(doc(db, 'settings', 'main'), (snap) => {
                 if (snap.exists()) {
