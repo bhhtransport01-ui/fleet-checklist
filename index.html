@@ -673,6 +673,7 @@
             </div>
             <div class="flex gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 overflow-x-auto">
                 <button onclick="switchAdminSub('vehicles')" id="asub-vehicles" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold bg-blue-600 text-white">จัดการรถยนต์</button>
+                <button onclick="switchAdminSub('checklists')" id="asub-checklists" class="flex-1 min-w-[160px] py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">จัดการแบบฟอร์ม Checklist</button>
                 <button onclick="switchAdminSub('audit')" id="asub-audit" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">ตรวจหลักฐานรูป / ทวนสอบ</button>
                 <button onclick="switchAdminSub('staff')" id="asub-staff" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">รายชื่อ พขร.</button>
                 <button onclick="switchAdminSub('thresholds')" id="asub-thresholds" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">ตั้งค่าเกณฑ์ &amp; ล้างรูป</button>
@@ -680,6 +681,48 @@
             <div id="admin-pane-vehicles" class="space-y-3">
                 <div class="flex justify-end"><button onclick="openVehicleModal(null)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i>เพิ่มรถยนต์ใหม่</button></div>
                 <div id="admin-vehicles-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+            <div id="admin-pane-checklists" class="hidden space-y-4">
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-base text-white flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-sky-400"></i> ปรับแต่งแบบฟอร์ม Daily Checklist (แยกตามแม่แบบ หรือ เฉพาะรถแต่ละคัน)
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">ใช้รายการ Rev.4 เดิมเป็นแม่แบบตั้งต้น หัวหน้าสามารถพิมพ์แก้ไข เพิ่มข้อ หรือลบข้อได้ เมื่อบันทึกแล้วหน้าตรวจเช็คของ พขร. จะเปลี่ยนตามทันที</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="addChecklistCategory()" class="px-3 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-folder-plus mr-1"></i> เพิ่มหมวดหมู่
+                            </button>
+                            <button type="button" onclick="resetCurrentChecklistTarget()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-600 text-amber-300 hover:text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> คืนค่าแม่แบบเดิม
+                            </button>
+                            <button type="button" onclick="saveChecklistEditor()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกแบบฟอร์ม
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800 items-end">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-300 mb-1">เลือกแม่แบบ หรือ รถยนต์ที่ต้องการตั้งค่า Checklist:</label>
+                            <select id="chk-editor-target" onchange="loadChecklistEditorTarget()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white font-bold outline-none focus:border-blue-500"></select>
+                        </div>
+                        <div id="chk-editor-status-box" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"></div>
+                    </div>
+                </div>
+
+                <div id="chk-editor-sections" class="space-y-3"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-3.5 rounded-2xl border border-slate-800">
+                    <button type="button" onclick="addChecklistCategory()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold">
+                        <i class="fa-solid fa-plus mr-1"></i> เพิ่มหมวดหมู่ใหม่
+                    </button>
+                    <button type="button" onclick="saveChecklistEditor()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกการเปลี่ยนแปลงแบบฟอร์มนี้
+                    </button>
+                </div>
             </div>
             <div id="admin-pane-audit" class="hidden space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-3 rounded-2xl border border-slate-800 text-xs">
@@ -1365,11 +1408,11 @@
 
     <!-- Modal: Audit Detail & Supervisor Verification -->
     <div id="modal-audit" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                 <div>
                     <h3 id="ma-title" class="font-bold text-sm text-white">รายละเอียดการตรวจเช็ค &amp; ทวนสอบ</h3>
-                    <p class="text-[11px] text-slate-400">ตรวจสอบหลักฐานภาพถ่าย Anti-Cheat และยืนยันการทวนสอบโดยหัวหน้างาน</p>
+                    <p class="text-[11px] text-slate-400">ตรวจสอบรายการตรวจเช็คทั้งหมด หลักฐานภาพถ่าย และยืนยันการทวนสอบโดยหัวหน้างาน</p>
                 </div>
                 <button onclick="closeModal('modal-audit')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -1751,6 +1794,32 @@
         let staff = [...DEFAULT_STAFF];
         let logs = buildDefaultLogs();
         let maintenanceHistory = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+
+        function createDefaultChecklistConfigs() {
+            return {
+                templates: {
+                    admin: JSON.parse(JSON.stringify(CHECKLIST_REV4.admin)),
+                    ambulance: JSON.parse(JSON.stringify(CHECKLIST_REV4.ambulance))
+                },
+                vehicleOverrides: {}
+            };
+        }
+
+        let checklistConfigs = createDefaultChecklistConfigs();
+        let editorDraftSections = [];
+        let editorCurrentTarget = 'TEMPLATE_AMBULANCE';
+
+        function getChecklistForVehicle(vehicleObj, fallbackType = 'admin') {
+            if (vehicleObj && vehicleObj.id && checklistConfigs?.vehicleOverrides && Array.isArray(checklistConfigs.vehicleOverrides[vehicleObj.id]) && checklistConfigs.vehicleOverrides[vehicleObj.id].length > 0) {
+                return checklistConfigs.vehicleOverrides[vehicleObj.id];
+            }
+            const t = (vehicleObj && vehicleObj.type) || fallbackType || 'admin';
+            if (checklistConfigs?.templates && Array.isArray(checklistConfigs.templates[t]) && checklistConfigs.templates[t].length > 0) {
+                return checklistConfigs.templates[t];
+            }
+            return CHECKLIST_REV4[t] || CHECKLIST_REV4.admin;
+        }
+
         let currentView = 'checklist';
         let tvFilter = 'ALL';
         let isAdminUnlocked = false;
@@ -1789,7 +1858,8 @@
                 logs: buildDefaultLogs(),
                 history: JSON.parse(JSON.stringify(DEFAULT_HISTORY)),
                 thresholds: { ...DEFAULT_THRESHOLDS },
-                staff: [...DEFAULT_STAFF]
+                staff: [...DEFAULT_STAFF],
+                checklistConfigs: createDefaultChecklistConfigs()
             };
         };
 
@@ -1805,7 +1875,8 @@
                 repairs,
                 staff,
                 logs,
-                maintenanceHistory
+                maintenanceHistory,
+                checklistConfigs
             };
             try {
                 localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -1829,6 +1900,15 @@
                     if (Array.isArray(data.staff) && data.staff.length > 0) staff = data.staff;
                     if (Array.isArray(data.logs)) logs = data.logs;
                     if (Array.isArray(data.maintenanceHistory)) maintenanceHistory = data.maintenanceHistory;
+                    if (data.checklistConfigs && data.checklistConfigs.templates) {
+                        checklistConfigs = {
+                            templates: {
+                                admin: Array.isArray(data.checklistConfigs.templates.admin) ? data.checklistConfigs.templates.admin : JSON.parse(JSON.stringify(CHECKLIST_REV4.admin)),
+                                ambulance: Array.isArray(data.checklistConfigs.templates.ambulance) ? data.checklistConfigs.templates.ambulance : JSON.parse(JSON.stringify(CHECKLIST_REV4.ambulance))
+                            },
+                            vehicleOverrides: data.checklistConfigs.vehicleOverrides || {}
+                        };
+                    }
                 }
             } catch (e) {
                 console.error('Failed to load saved state:', e);
@@ -2400,7 +2480,7 @@
                 document.getElementById(`btn-cam-${k}-txt`).textContent = 'เปิดกล้องถ่ายสด';
             });
 
-            renderChecklistItems(v.type);
+            renderChecklistItems(v);
             updateChkProgress();
 
             document.getElementById('chk-step-scan').classList.add('hidden');
@@ -2422,10 +2502,10 @@
             const warn = document.getElementById('chk-odo-warn');
             if (val > 0 && val < activeChecklist.prevOdo) warn.classList.remove('hidden');
             else warn.classList.add('hidden');
-        }
-
-        function renderChecklistItems(type) {
-            const template = CHECKLIST_REV4[type] || CHECKLIST_REV4.admin;
+        function renderChecklistItems(vehicleOrType) {
+            const template = (vehicleOrType && typeof vehicleOrType === 'object')
+                ? getChecklistForVehicle(vehicleOrType)
+                : getChecklistForVehicle(null, vehicleOrType);
             const container = document.getElementById('chk-items-container');
             container.innerHTML = template.map(sec => `
                 <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
@@ -2487,7 +2567,7 @@
 
         function updateChkProgress() {
             if (!activeChecklist) return;
-            const template = CHECKLIST_REV4[activeChecklist.vehicle.type] || CHECKLIST_REV4.admin;
+            const template = getChecklistForVehicle(activeChecklist.vehicle);
             const total = template.reduce((s, sec) => s + sec.items.length, 0);
             const done = Object.values(activeChecklist.results).filter(r => r.status).length;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -2660,7 +2740,7 @@
             if (!activeChecklist.photos.odo) { showToast('กรุณาถ่ายรูปสด หน้าปัดเลขไมล์', 'error'); return; }
             if (!activeChecklist.photos.challenge) { showToast('กรุณาถ่ายรูปสด โจทย์สุ่มประจำวัน', 'error'); return; }
 
-            const template = CHECKLIST_REV4[activeChecklist.vehicle.type] || CHECKLIST_REV4.admin;
+            const template = getChecklistForVehicle(activeChecklist.vehicle);
             const newRepairs = [];
             const nowIso = new Date().toISOString();
             const odoNum = Number(odoRaw);
@@ -2736,6 +2816,7 @@
             const logRec = {
                 id: 'LOG-' + Date.now(),
                 timestamp: nowIso,
+                vehicleId: activeChecklist.vehicle.id,
                 vehicleCode: activeChecklist.vehicle.code,
                 plate: activeChecklist.vehicle.plate,
                 vehicleType: activeChecklist.vehicle.type || 'admin',
@@ -2753,6 +2834,7 @@
                 verifyNote: '',
                 photos: activeChecklist.photos,
                 photoSources: activeChecklist.photoSources || { autoCapture: 'LIVE_CAMERA', odo: 'LIVE_CAMERA', challenge: 'LIVE_CAMERA' },
+                checklistSnapshot: JSON.parse(JSON.stringify(template)),
                 results: cleanResults
             };
 
@@ -2886,9 +2968,11 @@
         function openDailyLogDetailModal(logId) {
             const l = logs.find(x => x.id === logId);
             if (!l) return;
-            const vObj = vehicles.find(v => v.code === l.vehicleCode);
+            const vObj = vehicles.find(v => v.id === l.vehicleId || v.code === l.vehicleCode);
             const vType = l.vehicleType || vObj?.type || 'admin';
-            const template = CHECKLIST_REV4[vType] || CHECKLIST_REV4.admin;
+            const template = (Array.isArray(l.checklistSnapshot) && l.checklistSnapshot.length > 0)
+                ? l.checklistSnapshot
+                : getChecklistForVehicle(vObj, vType);
 
             document.getElementById('mdl-title').textContent = `Daily Check: ${l.vehicleCode} — ทะเบียน ${l.plate}`;
             document.getElementById('mdl-subtitle').textContent = `${fmtDateTime(l.timestamp)} • พขร. ผู้ตรวจ: ${l.driverName} • แบบฟอร์ม ${vType === 'ambulance' ? 'รถพยาบาล' : 'รถธุรการ'} (ไม่แสดงรูปภาพ)`;
@@ -2973,9 +3057,11 @@
             ]];
 
             targetLogs.forEach(l => {
-                const vObj = vehicles.find(v => v.code === l.vehicleCode);
+                const vObj = vehicles.find(v => v.id === l.vehicleId || v.code === l.vehicleCode);
                 const vType = l.vehicleType || vObj?.type || 'admin';
-                const template = CHECKLIST_REV4[vType] || CHECKLIST_REV4.admin;
+                const template = (Array.isArray(l.checklistSnapshot) && l.checklistSnapshot.length > 0)
+                    ? l.checklistSnapshot
+                    : getChecklistForVehicle(vObj, vType);
                 const resMap = l.results || {};
                 const hasSavedItems = Object.keys(resMap).length > 0;
 
@@ -3258,10 +3344,51 @@
         function openAuditModal(logId) {
             const l = logs.find(x => x.id === logId);
             if (!l) return;
-            document.getElementById('ma-title').textContent = `ตรวจหลักฐาน ${l.vehicleCode} (ทะเบียน ${l.plate}) — ${fmtDateTime(l.timestamp)}`;
+            document.getElementById('ma-title').textContent = `ตรวจหลักฐาน & รายการตรวจเช็ค ${l.vehicleCode} (ทะเบียน ${l.plate}) — ${fmtDateTime(l.timestamp)}`;
 
             const srcs = l.photoSources || {};
             const hasSimulated = Object.values(srcs).includes('SIMULATED');
+
+            const vObj = vehicles.find(v => v.id === l.vehicleId || v.code === l.vehicleCode);
+            const vType = l.vehicleType || vObj?.type || 'admin';
+            const template = (Array.isArray(l.checklistSnapshot) && l.checklistSnapshot.length > 0)
+                ? l.checklistSnapshot
+                : getChecklistForVehicle(vObj, vType);
+            const resultsMap = l.results || {};
+            const hasSavedItems = Object.keys(resultsMap).length > 0;
+
+            let countP = 0, countX = 0, countSkip = 0;
+            const checklistSectionsHtml = template.map(sec => `
+                <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                    <div class="px-3 py-2 bg-slate-900 border-b border-slate-800 font-bold text-sky-400 text-[11px]">${sec.cat}</div>
+                    <div class="divide-y divide-slate-800/70">
+                        ${sec.items.map(item => {
+                            const r = resultsMap[item.id];
+                            const st = r?.status || (hasSavedItems ? '-' : 'P');
+                            if (st === 'P') countP++;
+                            else if (st === 'X') countX++;
+                            else if (st === 'SKIP') countSkip++;
+
+                            let badge = `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold">-</span>`;
+                            if (st === 'P') badge = `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">P ปกติ</span>`;
+                            else if (st === 'X') badge = `<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">X ผิดปกติ</span>`;
+                            else if (st === 'SKIP') badge = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px] font-bold">ข้ามรอบ</span>`;
+
+                            return `
+                                <div class="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 ${st === 'X' ? 'bg-rose-950/35' : ''}">
+                                    <div class="space-y-0.5">
+                                        <div class="text-slate-200 font-medium">
+                                            <span class="text-sky-400 font-bold mr-1">${item.id}</span>${item.name}
+                                            ${r?.psi ? `<span class="ml-1.5 px-1.5 py-0.2 rounded bg-blue-500/20 text-sky-300 font-num text-[10px]">ค่าที่วัดได้: ${r.psi}</span>` : ''}
+                                        </div>
+                                        ${st === 'X' && r?.note ? `<div class="text-rose-300 text-[11px] font-bold">อาการชำรุด: ${r.note}</div>` : ''}
+                                    </div>
+                                    <div class="shrink-0">${badge}</div>
+                                </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
 
             const photoBlock = (title, src, srcType) => {
                 if (src) {
@@ -3272,7 +3399,7 @@
                                 <span class="text-[11px] font-bold text-slate-200">${title}</span>
                                 ${getPhotoSourceBadge(srcType)}
                             </div>
-                            <img src="${src}" onclick="openPhotoZoom(this.src, '${safeTitle}')" title="คลิกเพื่อขยายดูภาพใหญ่" class="w-full h-44 object-cover rounded-lg border border-slate-700 cursor-zoom-in hover:opacity-90 transition">
+                            <img src="${src}" onclick="openPhotoZoom(this.src, '${safeTitle}')" title="คลิกเพื่อขยายดูภาพใหญ่" class="w-full h-40 object-cover rounded-lg border border-slate-700 cursor-zoom-in hover:opacity-90 transition">
                             <div class="text-[10px] text-slate-500 text-right"><i class="fa-solid fa-magnifying-glass-plus mr-1"></i>คลิกที่รูปเพื่อขยายดูเลขไมล์และลายน้ำ</div>
                         </div>`;
                 }
@@ -3297,7 +3424,7 @@
                     </div>
                 ` : ''}
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
                         <div class="text-slate-400 text-[10px]">พขร. ผู้ตรวจ</div>
                         <div class="font-bold text-white mt-0.5">${l.driverName}</div>
@@ -3311,17 +3438,39 @@
                         <div class="font-num font-bold ${l.isFastFlag ? 'text-amber-400' : 'text-emerald-400'} mt-0.5">${fmtDuration(l.durationSec)} นาที ${l.isFastFlag ? '(⚠ เร็วผิดปกติ)' : ''}</div>
                     </div>
                     <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                        <div class="text-slate-400 text-[10px]">พบจุดชำรุด</div>
-                        <div class="font-bold ${l.defectCount > 0 ? 'text-rose-400' : 'text-emerald-400'} mt-0.5">${l.defectCount > 0 ? `${l.defectCount} รายการ` : 'ปกติทั้งหมด'}</div>
+                        <div class="text-slate-400 text-[10px]">สรุปผลตรวจรายข้อ</div>
+                        <div class="font-bold mt-0.5 flex items-center gap-1.5 flex-wrap">
+                            <span class="text-emerald-400">P:${countP}</span>
+                            <span class="text-rose-400">X:${countX}</span>
+                            ${countSkip > 0 ? `<span class="text-slate-400">ข้าม:${countSkip}</span>` : ''}
+                        </div>
                     </div>
                 </div>
 
-                <div class="space-y-2">
-                    ${photoBlock('1. ภาพแอบแคปอัตโนมัติตอนสแกน QR', l.photos?.autoCapture, srcs.autoCapture)}
-                    ${photoBlock('2. ภาพถ่ายสดหน้าปัดเลขไมล์', l.photos?.odo, srcs.odo)}
-                    ${photoBlock(`3. โจทย์สุ่ม: ${l.challengeText || '-'}`, l.photos?.challenge, srcs.challenge)}
+                <!-- 1. รายการตรวจเช็คทั้งหมดที่ พขร. ทำไว้ -->
+                <div class="space-y-2 pt-1">
+                    <div class="flex items-center justify-between flex-wrap gap-1">
+                        <h4 class="font-bold text-xs text-sky-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clipboard-list"></i> รายการตรวจเช็คประจำวันทั้งหมด (ตรวจสอบผลการติ๊กทีละข้อ)
+                        </h4>
+                        <span class="text-[10px] text-slate-400">ปกติ ${countP} ข้อ • ผิดปกติ ${countX} ข้อ${countSkip > 0 ? ` • ข้ามรอบ ${countSkip} ข้อ` : ''}</span>
+                    </div>
+                    <div class="space-y-2 max-h-72 overflow-y-auto pr-1">${checklistSectionsHtml}</div>
                 </div>
 
+                <!-- 2. หลักฐานภาพถ่าย 3 รูป -->
+                <div class="space-y-2 pt-2 border-t border-slate-800">
+                    <h4 class="font-bold text-xs text-amber-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-images"></i> หลักฐานภาพถ่ายสด (3 รูป)
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        ${photoBlock('1. แอบแคปตอนสแกน QR', l.photos?.autoCapture, srcs.autoCapture)}
+                        ${photoBlock('2. หน้าปัดเลขไมล์', l.photos?.odo, srcs.odo)}
+                        ${photoBlock(`3. โจทย์สุ่ม: ${l.challengeText || '-'}`, l.photos?.challenge, srcs.challenge)}
+                    </div>
+                </div>
+
+                <!-- 3. ยืนยันการทวนสอบโดยหัวหน้างาน -->
                 <div class="p-3.5 rounded-xl ${l.verified ? 'bg-emerald-950/40 border border-emerald-500/40' : 'bg-blue-950/30 border border-blue-500/30'} space-y-2.5">
                     <div class="font-bold text-sm ${l.verified ? 'text-emerald-300' : 'text-sky-300'}">
                         ${l.verified ? '✓ หัวหน้างานทวนสอบเรียบร้อยแล้ว' : 'รอการทวนสอบโดยหัวหน้างาน'}
@@ -4702,7 +4851,7 @@
 
         function switchAdminSub(sub) {
             currentAdminSub = sub;
-            ['vehicles', 'thresholds', 'staff', 'audit'].forEach(k => {
+            ['vehicles', 'checklists', 'thresholds', 'staff', 'audit'].forEach(k => {
                 const pane = document.getElementById(`admin-pane-${k}`);
                 const btn = document.getElementById(`asub-${k}`);
                 if (pane) pane.classList.toggle('hidden', k !== sub);
@@ -4711,255 +4860,248 @@
                     : 'flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800';
             });
             if (sub === 'vehicles') renderAdminVehicles();
+            else if (sub === 'checklists') renderAdminChecklists();
             else if (sub === 'thresholds') renderAdminThresholds();
             else if (sub === 'staff') renderAdminStaff();
             else if (sub === 'audit') renderAdminAudit();
         }
 
-        function renderAdminVehicles() {
-            const list = document.getElementById('admin-vehicles-list');
-            if (!list) return;
-            list.innerHTML = vehicles.map(v => `
-                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${v.type === 'ambulance' ? 'bg-red-600/25 text-red-300' : 'bg-blue-600/25 text-sky-300'}">${v.code}</span>
-                                <span class="font-bold text-sm text-white">${v.plate}</span>
-                            </div>
-                            <div class="text-[11px] text-slate-400 mt-0.5">${getVehicleSpecsText(v) || '-'}</div>
-                        </div>
-                        <button onclick="openVehicleModal('${v.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-sky-300 hover:text-white text-xs font-bold">แก้ไข</button>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-400 pt-2 border-t border-slate-800">
-                        <span>ไมล์: <b class="font-num text-white">${getEffectiveOdometer(v).km.toLocaleString()}</b></span>
-                        <span>น้ำมันเครื่อง: <b class="font-num text-white">${Number(v.oilDue || 0).toLocaleString()}</b></span>
-                        <span>แบตหมด: <b class="text-slate-200">${fmtDate(v.batteryDue)}</b></span>
-                        <span>พ.ร.บ. หมด: <b class="text-slate-200">${fmtDate(v.prbDue)}</b></span>
-                    </div>
-                </div>
-            `).join('');
+        // =========================================================================
+        // 13.1 ADMIN DAILY CHECKLIST TEMPLATE & PER-VEHICLE EDITOR
+        // =========================================================================
+        function renderAdminChecklists() {
+            const sel = document.getElementById('chk-editor-target');
+            if (!sel) return;
+
+            const overrides = checklistConfigs?.vehicleOverrides || {};
+            const opts = [
+                `<optgroup label="แม่แบบมาตรฐาน (ใช้กับรถที่ไม่ได้ตั้งค่าเฉพาะคัน)">`,
+                `<option value="TEMPLATE_AMBULANCE">แม่แบบ: รถพยาบาล (Ambulance)</option>`,
+                `<option value="TEMPLATE_ADMIN">แม่แบบ: รถธุรการ (Admin)</option>`,
+                `</optgroup>`,
+                `<optgroup label="กำหนด Checklist เฉพาะรถยนต์รายคัน">`,
+                ...vehicles.map(v => {
+                    const hasCustom = Array.isArray(overrides[v.id]) && overrides[v.id].length > 0;
+                    const typeLbl = v.type === 'ambulance' ? 'รถพยาบาล' : 'รถธุรการ';
+                    return `<option value="VEH_${v.id}">${v.code} — ${v.plate} (${typeLbl})${hasCustom ? ' ★ กำหนดเฉพาะคันแล้ว' : ''}</option>`;
+                }),
+                `</optgroup>`
+            ];
+            sel.innerHTML = opts.join('');
+            if ([...sel.options].some(o => o.value === editorCurrentTarget)) {
+                sel.value = editorCurrentTarget;
+            } else {
+                editorCurrentTarget = 'TEMPLATE_AMBULANCE';
+                sel.value = editorCurrentTarget;
+            }
+            loadChecklistEditorTarget();
         }
 
-        function renderAdminThresholds() {
-            document.getElementById('th-oil').value = thresholds.oilWarnKm;
-            document.getElementById('th-tire').value = thresholds.tireWarnKm;
-            document.getElementById('th-susp').value = thresholds.suspWarnKm;
-            document.getElementById('th-days').value = thresholds.dateWarnDays;
-            document.getElementById('th-photo-days').value = thresholds.photoRetentionDays || 30;
+        function loadChecklistEditorTarget() {
+            const sel = document.getElementById('chk-editor-target');
+            if (!sel) return;
+            editorCurrentTarget = sel.value;
+
+            const statusBox = document.getElementById('chk-editor-status-box');
+            if (editorCurrentTarget === 'TEMPLATE_AMBULANCE') {
+                editorDraftSections = JSON.parse(JSON.stringify(checklistConfigs.templates.ambulance || CHECKLIST_REV4.ambulance));
+                if (statusBox) {
+                    statusBox.innerHTML = `<div class="text-sky-400 font-bold">แม่แบบมาตรฐาน: รถพยาบาล</div><div class="text-[11px] text-slate-400">มีผลกับรถพยาบาลทุกคันที่ไม่ได้ตั้งค่าเฉพาะคัน</div>`;
+                }
+            } else if (editorCurrentTarget === 'TEMPLATE_ADMIN') {
+                editorDraftSections = JSON.parse(JSON.stringify(checklistConfigs.templates.admin || CHECKLIST_REV4.admin));
+                if (statusBox) {
+                    statusBox.innerHTML = `<div class="text-sky-400 font-bold">แม่แบบมาตรฐาน: รถธุรการ</div><div class="text-[11px] text-slate-400">มีผลกับรถธุรการทุกคันที่ไม่ได้ตั้งค่าเฉพาะคัน</div>`;
+                }
+            } else if (editorCurrentTarget.startsWith('VEH_')) {
+                const vId = editorCurrentTarget.slice(4);
+                const v = vehicles.find(x => x.id === vId);
+                const hasCustom = v && checklistConfigs.vehicleOverrides && Array.isArray(checklistConfigs.vehicleOverrides[v.id]);
+                editorDraftSections = JSON.parse(JSON.stringify(getChecklistForVehicle(v)));
+                if (statusBox && v) {
+                    statusBox.innerHTML = hasCustom
+                        ? `<div class="text-emerald-400 font-bold">★ ใช้แบบฟอร์มเฉพาะคัน (${v.code})</div><div class="text-[11px] text-slate-400">ปรับแต่งแยกอิสระจากแม่แบบมาตรฐานแล้ว</div>`
+                        : `<div class="text-amber-300 font-bold">อ้างอิงแม่แบบ (${v.type === 'ambulance' ? 'รถพยาบาล' : 'รถธุรการ'})</div><div class="text-[11px] text-slate-400">แก้ไขและกดบันทึกเพื่อสร้างแบบฟอร์มเฉพาะคันนี้</div>`;
+                }
+            }
+            renderChecklistEditorSections();
         }
 
-        function saveThresholds() {
-            thresholds.oilWarnKm = Number(document.getElementById('th-oil').value) || 1500;
-            thresholds.tireWarnKm = Number(document.getElementById('th-tire').value) || 3000;
-            thresholds.suspWarnKm = Number(document.getElementById('th-susp').value) || 3000;
-            thresholds.dateWarnDays = Number(document.getElementById('th-days').value) || 45;
-            thresholds.photoRetentionDays = Math.max(7, Number(document.getElementById('th-photo-days').value) || 30);
-            saveState();
-            autoPurgeOldPhotos(false);
-            showToast('บันทึกเกณฑ์แจ้งเตือนและรอบล้างรูปเรียบร้อย', 'success');
+        function escAttr(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
 
-        function renderAdminStaff() {
-            document.getElementById('admin-staff-list').innerHTML = staff.map((s, idx) => `
-                <div class="bg-slate-900 rounded-xl p-3 border border-slate-800 flex items-center justify-between gap-2 text-xs">
-                    <span class="font-bold text-slate-200">${s}</span>
-                    <button onclick="deleteStaff(${idx})" class="text-slate-500 hover:text-red-400 p-1"><i class="fa-solid fa-trash"></i></button>
-                </div>
-            `).join('');
-        }
-
-        function addStaff() {
-            const inp = document.getElementById('new-staff-name');
-            const name = inp.value.trim();
-            if (!name) { showToast('กรุณากรอกชื่อ พขร.', 'error'); return; }
-            staff.push(name);
-            inp.value = '';
-            saveState();
-            renderAdminStaff();
-            showToast('เพิ่มรายชื่อ พขร. เรียบร้อย', 'success');
-        }
-
-        function deleteStaff(idx) {
-            showConfirm('ลบรายชื่อ พขร.?', `ต้องการลบ "${staff[idx]}" ออกจากระบบหรือไม่`, () => {
-                staff.splice(idx, 1);
-                saveState();
-                renderAdminStaff();
-            });
-        }
-
-        function renderAdminAudit() {
-            const list = document.getElementById('admin-audit-list');
-            if (!list) return;
-            if (logs.length === 0) {
-                list.innerHTML = `<div class="bg-slate-900 rounded-2xl p-6 text-center text-slate-500 text-xs">ยังไม่มีประวัติการตรวจเช็ค</div>`;
+        function renderChecklistEditorSections() {
+            const wrap = document.getElementById('chk-editor-sections');
+            if (!wrap) return;
+            if (!Array.isArray(editorDraftSections) || editorDraftSections.length === 0) {
+                wrap.innerHTML = `<div class="bg-slate-900 rounded-2xl p-8 text-center text-slate-500 text-xs border border-slate-800">ยังไม่มีหมวดหมู่ตรวจเช็ค กดปุ่ม "+ เพิ่มหมวดหมู่" เพื่อเริ่มต้น</div>`;
                 return;
             }
-            list.innerHTML = logs.map(l => `
-                <div class="bg-slate-900 rounded-xl p-3.5 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                    <div onclick="openAuditModal('${l.id}')" class="cursor-pointer flex-1 space-y-0.5">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-bold text-white">${l.vehicleCode} (${l.plate})</span>
-                            ${l.verified
-                                ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">✓ ทวนสอบแล้ว (${l.verifiedBy})</span>`
-                                : `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">รอหัวหน้างานทวนสอบ</span>`}
-                            ${l.isFastFlag ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">⚠ เร็วผิดปกติ</span>' : ''}
+
+            wrap.innerHTML = editorDraftSections.map((sec, sIdx) => `
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+                        <div class="flex items-center gap-2 flex-1">
+                            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold shrink-0">หมวด ${sIdx + 1}</span>
+                            <input type="text" value="${escAttr(sec.cat)}" oninput="updateEditorCat(${sIdx}, this.value)" placeholder="ชื่อหมวดหมู่ เช่น 1. B : BRAKE (ระบบเบรก)" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-blue-500">
                         </div>
-                        <div class="text-[11px] text-slate-400">${fmtDateTime(l.timestamp)} • พขร: ${l.driverName} • ไมล์ ${Number(l.odometer).toLocaleString()} กม.</div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="addChecklistItem(${sIdx})" class="px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-sky-300 hover:text-white text-[11px] font-bold transition">
+                                <i class="fa-solid fa-plus mr-1"></i>เพิ่มข้อเช็ค
+                            </button>
+                            <button type="button" onclick="deleteChecklistCategory(${sIdx})" class="px-2.5 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white text-[11px] font-bold transition" title="ลบหมวดหมู่นี้">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="openAuditModal('${l.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600/20 text-sky-300 font-bold text-[11px]">ดู/ทวนสอบ</button>
-                        <button onclick="deleteAuditLog('${l.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400"><i class="fa-solid fa-trash"></i></button>
+
+                    <div class="p-3 space-y-2">
+                        ${(sec.items || []).length === 0 ? `<div class="text-center text-slate-500 text-xs py-3">ยังไม่มีหัวข้อในหมวดนี้ กด "+ เพิ่มข้อเช็ค" ด้านบน</div>` : (sec.items || []).map((item, iIdx) => `
+                            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-2 items-center text-xs">
+                                <div class="lg:col-span-2">
+                                    <label class="block lg:hidden text-[10px] text-slate-500 mb-0.5">ข้อที่</label>
+                                    <input type="text" value="${escAttr(item.id)}" oninput="updateEditorItem(${sIdx}, ${iIdx}, 'id', this.value)" placeholder="เช่น 1.1" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-num text-sky-300 font-bold outline-none focus:border-blue-500">
+                                </div>
+                                <div class="lg:col-span-5">
+                                    <label class="block lg:hidden text-[10px] text-slate-500 mb-0.5">รายการตรวจเช็ค</label>
+                                    <input type="text" value="${escAttr(item.name)}" oninput="updateEditorItem(${sIdx}, ${iIdx}, 'name', this.value)" placeholder="ชื่อรายการตรวจเช็ค..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white outline-none focus:border-blue-500">
+                                </div>
+                                <div class="lg:col-span-2">
+                                    <label class="block lg:hidden text-[10px] text-slate-500 mb-0.5">ช่องวัดค่า (PSI/หน่วย)</label>
+                                    <input type="text" value="${escAttr(item.psi || '')}" oninput="updateEditorItem(${sIdx}, ${iIdx}, 'psi', this.value)" placeholder="เช่น 30-35 PSI (ว่าง=ไม่วัด)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-slate-200 outline-none focus:border-blue-500">
+                                </div>
+                                <div class="lg:col-span-2 flex items-center gap-1.5">
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[11px] text-slate-300">
+                                        <input type="checkbox" ${item.weekly ? 'checked' : ''} onchange="updateEditorItem(${sIdx}, ${iIdx}, 'weekly', this.checked)" class="rounded bg-slate-900 border-slate-600 text-blue-500">
+                                        <span>1 ครั้ง/สัปดาห์</span>
+                                    </label>
+                                </div>
+                                <div class="lg:col-span-1 flex justify-end">
+                                    <button type="button" onclick="deleteChecklistItem(${sIdx}, ${iIdx})" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition" title="ลบข้อนี้">
+                                        <i class="fa-solid fa-xmark text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
             `).join('');
         }
 
-        function deleteAuditLog(id) {
-            showConfirm('ลบประวัติการตรวจเช็ค?', 'ต้องการลบรายการนี้ออกจากระบบหรือไม่', () => {
-                logs = logs.filter(x => x.id !== id);
-                saveState();
-                renderAdminAudit();
-                showToast('ลบประวัติแล้ว', 'info');
-            });
+        function updateEditorCat(sIdx, val) {
+            if (editorDraftSections[sIdx]) editorDraftSections[sIdx].cat = val;
         }
 
-        function exportAuditCSV() {
-            if (logs.length === 0) { showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error'); return; }
-            const headers = ['วัน-เวลา', 'รหัสรถ', 'ทะเบียน', 'พขร.ผู้ตรวจ', 'เลขไมล์', 'เวลาตรวจ(วินาที)', 'จุดชำรุด', 'สถานะทวนสอบ', 'หัวหน้าผู้ทวนสอบ', 'หมายเหตุทวนสอบ'];
-            const lines = logs.map(l => [
-                fmtDateTime(l.timestamp), l.vehicleCode, l.plate, l.driverName, l.odometer, l.durationSec,
-                l.defectCount || 0, l.verified ? 'ทวนสอบแล้ว' : 'รอทวนสอบ', l.verifiedBy || '-', l.verifyNote || '-'
-            ].map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','));
-            downloadCsv('\uFEFF' + [headers.join(','), ...lines].join('\n'), `Daily_Checklist_Audit_${getTodayIso()}.csv`);
-        }
-
-        function confirmResetAllDefault() {
-            showConfirm('รีเซ็ตข้อมูลทั้งหมด?', 'ข้อมูลรถ ใบแจ้งซ่อม และประวัติทั้งหมดจะกลับไปเป็นค่าตัวอย่างตั้งต้น', () => {
-                localStorage.removeItem(LS_KEY);
-                vehicles = JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
-                thresholds = { ...DEFAULT_THRESHOLDS };
-                repairs = JSON.parse(JSON.stringify(DEFAULT_REPAIRS));
-                staff = [...DEFAULT_STAFF];
-                logs = buildDefaultLogs();
-                maintenanceHistory = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
-                saveState();
-                refreshCurrentView();
-                showToast('รีเซ็ตข้อมูลกลับเป็นค่าตั้งต้นเรียบร้อย', 'success');
-            });
-        }
-
-        // Vehicle Add / Edit Modal
-        function toggleModalOwnershipFields() {
-            const own = document.getElementById('mv-ownership').value;
-            document.getElementById('mv-owned-fields').classList.toggle('hidden', own === 'leased');
-            document.getElementById('mv-leased-fields').classList.toggle('hidden', own !== 'leased');
-        }
-
-        function openVehicleModal(vId) {
-            const delBtn = document.getElementById('mv-btn-delete');
-            const quickResets = document.getElementById('mv-quick-resets');
-            if (vId) {
-                const v = vehicles.find(x => x.id === vId);
-                if (!v) return;
-                document.getElementById('mv-title').textContent = `แก้ไขข้อมูลรถ: ${v.code} (${v.plate})`;
-                document.getElementById('mv-id').value = v.id;
-                document.getElementById('mv-odometer').value = getEffectiveOdometer(v).km;
-                document.getElementById('mv-code').value = v.code;
-                document.getElementById('mv-plate').value = v.plate;
-                document.getElementById('mv-type').value = v.type || 'admin';
-                document.getElementById('mv-year').value = v.regYear || '';
-                document.getElementById('mv-caretaker').value = v.caretaker || '';
-                document.getElementById('mv-brand').value = v.brand || '';
-                document.getElementById('mv-model').value = v.model || '';
-                document.getElementById('mv-mfg-year').value = v.mfgYear || '';
-                document.getElementById('mv-body-type').value = v.bodyType || '';
-                document.getElementById('mv-ownership').value = v.ownership || 'owned';
-                document.getElementById('mv-asset-status').value = v.assetStatus || 'ใช้งานปกติ';
-                document.getElementById('mv-purchase-date').value = v.purchaseDate || '';
-                document.getElementById('mv-purchase-price').value = v.purchasePrice || '';
-                document.getElementById('mv-lease-start').value = v.leaseStart || '';
-                document.getElementById('mv-lease-end').value = v.leaseEnd || '';
-                document.getElementById('mv-lessor').value = v.lessor || '';
-                document.getElementById('mv-lease-monthly').value = v.leaseMonthly || '';
-                document.getElementById('mv-oil-due').value = v.oilDue || 0;
-                document.getElementById('mv-oil-int').value = v.oilInterval || 10000;
-                document.getElementById('mv-tire-due').value = v.tireCheckDue || 0;
-                document.getElementById('mv-tire-int').value = v.tireCheckInterval || 50000;
-                document.getElementById('mv-susp-due').value = v.suspensionDue || 0;
-                document.getElementById('mv-susp-int').value = v.suspensionInterval || 50000;
-                document.getElementById('mv-tire-year').value = v.tireReplaceYear || '';
-                document.getElementById('mv-bat-due').value = v.batteryDue || '';
-                document.getElementById('mv-prb-due').value = v.prbDue || '';
-                document.getElementById('mv-note').value = v.note || '';
-                delBtn.classList.remove('hidden');
-                quickResets.classList.remove('hidden');
-            } else {
-                document.getElementById('mv-title').textContent = 'เพิ่มรถยนต์คันใหม่';
-                document.getElementById('mv-id').value = '';
-                document.getElementById('mv-odometer').value = 0;
-                document.getElementById('mv-code').value = '';
-                document.getElementById('mv-plate').value = '';
-                document.getElementById('mv-type').value = 'admin';
-                document.getElementById('mv-year').value = new Date().getFullYear();
-                document.getElementById('mv-caretaker').value = '';
-                document.getElementById('mv-brand').value = '';
-                document.getElementById('mv-model').value = '';
-                document.getElementById('mv-mfg-year').value = new Date().getFullYear();
-                document.getElementById('mv-body-type').value = '';
-                document.getElementById('mv-ownership').value = 'owned';
-                document.getElementById('mv-asset-status').value = 'ใช้งานปกติ';
-                document.getElementById('mv-purchase-date').value = getTodayIso();
-                document.getElementById('mv-purchase-price').value = '';
-                document.getElementById('mv-lease-start').value = '';
-                document.getElementById('mv-lease-end').value = '';
-                document.getElementById('mv-lessor').value = '';
-                document.getElementById('mv-lease-monthly').value = '';
-                document.getElementById('mv-oil-due').value = 10000;
-                document.getElementById('mv-oil-int').value = 10000;
-                document.getElementById('mv-tire-due').value = 50000;
-                document.getElementById('mv-tire-int').value = 50000;
-                document.getElementById('mv-susp-due').value = 50000;
-                document.getElementById('mv-susp-int').value = 50000;
-                document.getElementById('mv-tire-year').value = '';
-                document.getElementById('mv-bat-due').value = '';
-                document.getElementById('mv-prb-due').value = '';
-                document.getElementById('mv-note').value = '';
-                delBtn.classList.add('hidden');
-                quickResets.classList.add('hidden');
+        function updateEditorItem(sIdx, iIdx, field, val) {
+            if (editorDraftSections[sIdx] && editorDraftSections[sIdx].items[iIdx]) {
+                editorDraftSections[sIdx].items[iIdx][field] = val;
             }
-            toggleModalOwnershipFields();
-            openModal('modal-vehicle');
         }
 
-        function bumpModalOdo(delta) {
-            const inp = document.getElementById('mv-odometer');
-            inp.value = (Number(inp.value) || 0) + delta;
+        function addChecklistCategory() {
+            const nextNo = editorDraftSections.length + 1;
+            editorDraftSections.push({
+                cat: `${nextNo}. หมวดหมู่ตรวจเช็คใหม่`,
+                items: [{ id: `${nextNo}.1`, name: 'หัวข้อตรวจเช็คใหม่', weekly: false, psi: '' }]
+            });
+            renderChecklistEditorSections();
         }
 
-        function quickResetVehicle(kind) {
-            const curKm = Number(document.getElementById('mv-odometer').value) || 0;
-            if (kind === 'oil') {
-                const iv = Number(document.getElementById('mv-oil-int').value) || 10000;
-                document.getElementById('mv-oil-due').value = curKm + iv;
-                showToast(`ตั้งรอบน้ำมันเครื่องใหม่เป็น ${(curKm + iv).toLocaleString()} กม.`, 'success');
-            } else if (kind === 'tire') {
-                const iv = Number(document.getElementById('mv-tire-int').value) || 50000;
-                document.getElementById('mv-tire-due').value = curKm + iv;
-                showToast(`ตั้งรอบเช็คยางใหม่เป็น ${(curKm + iv).toLocaleString()} กม.`, 'success');
-            } else if (kind === 'susp') {
-                const iv = Number(document.getElementById('mv-susp-int').value) || 50000;
-                document.getElementById('mv-susp-due').value = curKm + iv;
-                showToast(`ตั้งรอบช่วงล่างใหม่เป็น ${(curKm + iv).toLocaleString()} กม.`, 'success');
-            } else if (kind === 'battery') {
-                const d = new Date(); d.setFullYear(d.getFullYear() + 2);
-                document.getElementById('mv-bat-due').value = d.toISOString().slice(0, 10);
-                showToast('ต่อรอบแบตเตอรี่ +2 ปีแล้ว', 'success');
-            } else if (kind === 'prb') {
-                const d = new Date(document.getElementById('mv-prb-due').value || Date.now());
-                d.setFullYear(d.getFullYear() + 1);
-                document.getElementById('mv-prb-due').value = d.toISOString().slice(0, 10);
-                showToast('ต่อรอบ พ.ร.บ. +1 ปีแล้ว', 'success');
+        function deleteChecklistCategory(sIdx) {
+            showConfirm('ลบหมวดหมู่ตรวจเช็ค?', `ต้องการลบหมวด "${editorDraftSections[sIdx]?.cat || ''}" และหัวข้อย่อยทั้งหมดหรือไม่`, () => {
+                editorDraftSections.splice(sIdx, 1);
+                renderChecklistEditorSections();
+            });
+        }
+
+        function addChecklistItem(sIdx) {
+            const sec = editorDraftSections[sIdx];
+            if (!sec) return;
+            const nextNum = (sec.items ? sec.items.length : 0) + 1;
+            sec.items.push({ id: `${sIdx + 1}.${nextNum}`, name: '', weekly: false, psi: '' });
+            renderChecklistEditorSections();
+        }
+
+        function deleteChecklistItem(sIdx, iIdx) {
+            if (!editorDraftSections[sIdx]) return;
+            editorDraftSections[sIdx].items.splice(iIdx, 1);
+            renderChecklistEditorSections();
+        }
+
+        function saveChecklistEditor() {
+            const cleaned = [];
+            const seenIds = new Set();
+
+            for (let s = 0; s < editorDraftSections.length; s++) {
+                const sec = editorDraftSections[s];
+                const catName = String(sec.cat || '').trim();
+                if (!catName) { showToast(`กรุณากรอกชื่อหมวดหมู่ที่ ${s + 1}`, 'error'); return; }
+                const validItems = [];
+                for (let i = 0; i < (sec.items || []).length; i++) {
+                    const it = sec.items[i];
+                    const name = String(it.name || '').trim();
+                    if (!name) continue;
+                    let idStr = String(it.id || `${s + 1}.${i + 1}`).trim();
+                    while (seenIds.has(idStr)) { idStr += 'a'; }
+                    seenIds.add(idStr);
+                    const obj = { id: idStr, name, weekly: !!it.weekly };
+                    if (it.psi && String(it.psi).trim()) obj.psi = String(it.psi).trim();
+                    validItems.push(obj);
+                }
+                if (validItems.length > 0) {
+                    cleaned.push({ cat: catName, items: validItems });
+                }
+            }
+
+            if (cleaned.length === 0) {
+                showToast('ต้องมีรายการตรวจเช็คอย่างน้อย 1 ข้อ', 'error');
+                return;
+            }
+
+            if (!checklistConfigs || !checklistConfigs.templates) {
+                checklistConfigs = createDefaultChecklistConfigs();
+            }
+            if (!checklistConfigs.vehicleOverrides) checklistConfigs.vehicleOverrides = {};
+
+            if (editorCurrentTarget === 'TEMPLATE_AMBULANCE') {
+                checklistConfigs.templates.ambulance = cleaned;
+            } else if (editorCurrentTarget === 'TEMPLATE_ADMIN') {
+                checklistConfigs.templates.admin = cleaned;
+            } else if (editorCurrentTarget.startsWith('VEH_')) {
+                const vId = editorCurrentTarget.slice(4);
+                checklistConfigs.vehicleOverrides[vId] = cleaned;
+            }
+
+            saveState();
+            renderAdminChecklists();
+            showToast('บันทึกแบบฟอร์ม Daily Checklist เรียบร้อยแล้ว (ซิงค์กับหน้าตรวจเช็ค พขร. ทันที)', 'success');
+        }
+
+        function resetCurrentChecklistTarget() {
+            if (editorCurrentTarget === 'TEMPLATE_AMBULANCE') {
+                showConfirm('คืนค่าแม่แบบรถพยาบาล?', 'รีเซ็ตรายการตรวจเช็ครถพยาบาลกลับเป็นมาตรฐาน Rev.4 เดิมหรือไม่', () => {
+                    checklistConfigs.templates.ambulance = JSON.parse(JSON.stringify(CHECKLIST_REV4.ambulance));
+                    saveState();
+                    renderAdminChecklists();
+                    showToast('คืนค่าแม่แบบรถพยาบาล Rev.4 เรียบร้อย', 'info');
+                });
+            } else if (editorCurrentTarget === 'TEMPLATE_ADMIN') {
+                showConfirm('คืนค่าแม่แบบรถธุรการ?', 'รีเซ็ตรายการตรวจเช็ครถธุรการกลับเป็นมาตรฐาน Rev.4 เดิมหรือไม่', () => {
+                    checklistConfigs.templates.admin = JSON.parse(JSON.stringify(CHECKLIST_REV4.admin));
+                    saveState();
+                    renderAdminChecklists();
+                    showToast('คืนค่าแม่แบบรถธุรการ Rev.4 เรียบร้อย', 'info');
+                });
+            } else if (editorCurrentTarget.startsWith('VEH_')) {
+                const vId = editorCurrentTarget.slice(4);
+                const v = vehicles.find(x => x.id === vId);
+                showConfirm('กลับไปใช้แม่แบบมาตรฐาน?', `ยกเลิกแบบฟอร์มเฉพาะคันของรถ ${v ? v.code : ''} แล้วกลับไปใช้แม่แบบมาตรฐานหรือไม่`, () => {
+                    if (checklistConfigs.vehicleOverrides) delete checklistConfigs.vehicleOverrides[vId];
+                    saveState();
+                    renderAdminChecklists();
+                    showToast(`รถ ${v ? v.code : ''} กลับไปใช้แม่แบบมาตรฐานแล้ว`, 'info');
+                });
             }
         }
 
@@ -5017,10 +5159,10 @@
 
         function confirmDeleteVehicle() {
             const id = document.getElementById('mv-id').value;
-            if (!id) return;
-            const v = vehicles.find(x => x.id === id);
-            showConfirm('ลบข้อมูลรถยนต์?', `ต้องการลบรถ ${v ? v.code : ''} ออกจากระบบหรือไม่`, () => {
-                vehicles = vehicles.filter(x => x.id !== id);
+                staff = [...DEFAULT_STAFF];
+                logs = buildDefaultLogs();
+                maintenanceHistory = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+                checklistConfigs = createDefaultChecklistConfigs();
                 saveState();
                 closeModal('modal-vehicle');
                 refreshCurrentView();
@@ -5116,6 +5258,15 @@
                 if (colName === 'settings' && itemsOrDoc) {
                     if (itemsOrDoc.thresholds) thresholds = { ...DEFAULT_THRESHOLDS, ...itemsOrDoc.thresholds };
                     if (Array.isArray(itemsOrDoc.staff) && itemsOrDoc.staff.length > 0) staff = itemsOrDoc.staff;
+                    if (itemsOrDoc.checklistConfigs && itemsOrDoc.checklistConfigs.templates) {
+                        checklistConfigs = {
+                            templates: {
+                                admin: Array.isArray(itemsOrDoc.checklistConfigs.templates.admin) ? itemsOrDoc.checklistConfigs.templates.admin : JSON.parse(JSON.stringify(CHECKLIST_REV4.admin)),
+                                ambulance: Array.isArray(itemsOrDoc.checklistConfigs.templates.ambulance) ? itemsOrDoc.checklistConfigs.templates.ambulance : JSON.parse(JSON.stringify(CHECKLIST_REV4.ambulance))
+                            },
+                            vehicleOverrides: itemsOrDoc.checklistConfigs.vehicleOverrides || {}
+                        };
+                    }
                 } else if (colName === 'vehicles' && Array.isArray(itemsOrDoc)) {
                     vehicles = itemsOrDoc.sort((a, b) => (a.sortOrder || 999) - (b.sortOrder || 999) || String(a.code).localeCompare(String(b.code)));
                 } else if (colName === 'repairs' && Array.isArray(itemsOrDoc)) {
@@ -5129,13 +5280,14 @@
                 // Cache latest cloud state to localStorage without triggering cloud write back
                 try {
                     localStorage.setItem(LS_KEY, JSON.stringify({
-                        vehicles, thresholds, repairs, staff, logs, maintenanceHistory
+                        vehicles, thresholds, repairs, staff, logs, maintenanceHistory, checklistConfigs
                     }));
                 } catch (e) { /* ignore quota warning on cache */ }
 
                 updateRepairBadges();
                 // Do not interrupt driver if actively filling out a checklist form
-                if (!(currentView === 'checklist' && activeChecklist)) {
+                // or admin editing checklist draft
+                if (!(currentView === 'checklist' && activeChecklist) && !(currentView === 'admin' && currentAdminSub === 'checklists')) {
                     refreshCurrentView();
                 }
 
@@ -5243,6 +5395,7 @@
                 data: sanitize({
                     thresholds: seed.thresholds,
                     staff: seed.staff,
+                    checklistConfigs: seed.checklistConfigs,
                     updatedAt: new Date().toISOString()
                 })
             });
@@ -5267,15 +5420,15 @@
             const onErr = (err) => {
                 console.error('Firestore listener error:', err);
                 if (typeof window.setCloudSyncBadge === 'function') {
-                    window.setCloudSyncBadge('error', 'เชื่อมต่อ Firebase ไม่สำเร็จ', firebaseConfig.projectId);
-                }
-            };
-
-            // 1. Settings (thresholds & staff)
+            // 1. Settings (thresholds, staff & checklistConfigs)
             onSnapshot(doc(db, 'settings', 'main'), (snap) => {
                 if (snap.exists()) {
                     const data = snap.data();
-                    lastCloudMap.settings = JSON.stringify({ thresholds: data.thresholds, staff: data.staff });
+                    lastCloudMap.settings = JSON.stringify({
+                        thresholds: data.thresholds,
+                        staff: data.staff,
+                        checklistConfigs: data.checklistConfigs || null
+                    });
                     if (typeof window.applyCloudData === 'function') window.applyCloudData('settings', data);
                 }
             }, onErr);
@@ -5331,7 +5484,11 @@
                     const ops = [];
 
                     // Diff Settings
-                    const cleanSettings = sanitize({ thresholds: payload.thresholds, staff: payload.staff });
+                    const cleanSettings = sanitize({
+                        thresholds: payload.thresholds,
+                        staff: payload.staff,
+                        checklistConfigs: payload.checklistConfigs || null
+                    });
                     const settingsStr = JSON.stringify(cleanSettings);
                     if (settingsStr !== lastCloudMap.settings) {
                         ops.push({
