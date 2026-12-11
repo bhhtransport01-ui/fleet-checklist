@@ -40,6 +40,11 @@
 
     <!-- SheetJS CDN (สำหรับ Export Excel .xlsx หลายชีทรวมข้อมูลเชิงลึกทุกคัน) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Flatpickr CDN (บังคับช่องกรอกวันที่เป็น วัน/เดือน/ปี ภาษาไทย ทุกเครื่อง) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
 
     <style>
         body {
@@ -5792,7 +5797,45 @@
             }
         };
 
+        function initThaiDatePickers() {
+            if (typeof flatpickr === 'undefined') return;
+            const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+            document.querySelectorAll('input[type="date"]').forEach(el => {
+                if (el._flatpickr) return;
+                const fp = flatpickr(el, {
+                    locale: 'th',
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'd/m/Y',
+                    altInputClass: el.className + ' cursor-pointer',
+                    allowInput: true,
+                    disableMobile: true
+                });
+                if (fp.altInput) fp.altInput.placeholder = 'วว/ดด/ปปปป';
+
+                let isSyncing = false;
+                Object.defineProperty(el, 'value', {
+                    configurable: true,
+                    get() { return desc.get.call(this); },
+                    set(val) {
+                        desc.set.call(this, val);
+                        if (!isSyncing && this._flatpickr) {
+                            const cur = this._flatpickr.selectedDates[0]
+                                ? this._flatpickr.formatDate(this._flatpickr.selectedDates[0], 'Y-m-d')
+                                : '';
+                            if (cur !== (val || '')) {
+                                isSyncing = true;
+                                this._flatpickr.setDate(val || '', false, 'Y-m-d');
+                                isSyncing = false;
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
         window.onload = function () {
+            initThaiDatePickers();
             loadState();
             updateRepairBadges();
             updateAdminUiBadge();
